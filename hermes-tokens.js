@@ -56,6 +56,7 @@
       titulo: String(a.titulo).trim(), html, resumo: String(a.resumo || '').trim(),
       tags: (a.tags || []).filter(Boolean), categoria: String(a.categoria || '').trim(),
       imagem: String(a.imagem || '').trim(), credito: String(a.credito || '').trim(),
+      imagens: (a.imagens || []).map((f) => ({ id: String(f.id), sha256: String(f.sha256), credito: String(f.credito || '').slice(0, 120) })),
       alvos: a.alvos === '*' ? '*' : a.alvos.map(normalizeDomain),
     };
     const bytes = enc.encode(JSON.stringify(payload));

@@ -11,8 +11,10 @@
 var ABAS = {
   sites: ['dominio', 'url', 'versao', 'rede', 'licenca', 'primeiro_contato', 'ultimo_contato'],
   materias: ['id', 'criada', 'titulo', 'alvos', 'p', 's'],
-  entregas: ['id', 'dominio', 'link', 'quando']
+  entregas: ['id', 'dominio', 'link', 'quando'],
+  imagens: ['id', 'parte', 'dados', 'quando']
 };
+var PEDACO = 45000;
 var DIAS_MATERIA = 7;
 var CHAVE_PUBLICA = 'K4Gvix9Xe+p2Lk+J8/im5T3f7+1SdJehtcoy55uWhds=';
 
@@ -81,6 +83,12 @@ function doGet(e) {
     }).map(function (m) { return { p: m.p, s: m.s }; });
     return json_({ ok: true, materias: out });
   }
+  if (p.acao === 'imagem') {
+    var id = String(p.id || '');
+    var partes = linhas_('imagens').filter(function (r) { return r.id === id; })
+      .sort(function (a, b) { return a.parte - b.parte; }).map(function (r) { return r.dados; });
+    return json_({ ok: partes.length > 0, dados: partes.join('') });
+  }
   return json_({ ok: true, rede: 'Hermes' });
 }
 
@@ -94,6 +102,7 @@ function doPost(e) {
     if (b.acao === 'entregue') return entregue_(b);
     if (b.acao === 'listar') return listar_(b);
     if (b.acao === 'enviar') return enviar_(b);
+    if (b.acao === 'imagem') return imagem_(b);
     return json_({ ok: false, erro: 'acao' });
   } finally {
     lock.releaseLock();
@@ -145,5 +154,20 @@ function enviar_(b) {
   if (d.k !== 'rede' || !d.id) return json_({ ok: false, erro: 'materia' });
   var alvos = d.alvos === '*' ? '*' : (d.alvos || []).map(dominio_).join(',');
   aba_('materias').appendRow([d.id, Number(d.criada) || Math.floor(Date.now() / 1000), String(d.titulo || '').slice(0, 200), alvos, m.p, m.s]);
+  return json_({ ok: true });
+}
+
+/** Foto enviada pelo painel (só com a assinatura do dono). Guardada em pedaços, porque cada célula aceita até 50 mil letras. */
+function imagem_(b) {
+  if (!donoOk_(b)) return json_({ ok: false, erro: 'assinatura' });
+  var id = String(b.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  var dados = String(b.dados || '');
+  if (!id || !dados || dados.length > 8000000) return json_({ ok: false, erro: 'imagem' });
+  var sh = aba_('imagens');
+  var ja = linhas_('imagens').some(function (r) { return r.id === id; });
+  if (ja) return json_({ ok: true });
+  var agora = new Date(), linhas = [];
+  for (var i = 0, n = 0; i < dados.length; i += PEDACO, n++) linhas.push([id, n, dados.slice(i, i + PEDACO), agora]);
+  sh.getRange(sh.getLastRow() + 1, 1, linhas.length, 4).setValues(linhas);
   return json_({ ok: true });
 }
