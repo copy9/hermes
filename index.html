@@ -167,6 +167,40 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
     <p id="estadoChave" style="font-size:13px;color:var(--cinza);margin:14px 0 0"></p>
   </section>
 
+  <details class="card" id="rede" style="max-width:720px;margin:22px auto 0">
+    <summary>Rede Hermes: enviar matéria para os sites</summary>
+    <p id="redeResumo" style="font-size:15px;margin:14px 0 6px"></p>
+    <label for="rTitulo">Título</label>
+    <input id="rTitulo" type="text" maxlength="200">
+    <label for="rTexto">Texto</label>
+    <textarea id="rTexto" rows="9" placeholder="Cole a matéria aqui. Deixe uma linha em branco entre os parágrafos."></textarea>
+    <label for="rCategoria">Categoria</label>
+    <input id="rCategoria" type="text" placeholder="Ex.: Política">
+    <label for="rImagem">Link da foto (opcional)</label>
+    <input id="rImagem" type="url" placeholder="https://... (sem foto, cada site busca uma foto livre)">
+    <label for="rCredito">Crédito da foto</label>
+    <input id="rCredito" type="text" placeholder="Ex.: Fulano / Agência X">
+    <label>Enviar para</label>
+    <div class="planos" id="rQtd" style="grid-template-columns:repeat(4,1fr)">
+      <label class="plano"><input type="radio" name="rqtd" value="1"><span>1 site</span></label>
+      <label class="plano"><input type="radio" name="rqtd" value="10"><span>10 sites</span></label>
+      <label class="plano"><input type="radio" name="rqtd" value="100"><span>100 sites</span></label>
+      <label class="plano"><input type="radio" name="rqtd" value="*" checked><span>Todos</span></label>
+    </div>
+    <div class="acoes"><button class="btn" id="btnRede">Enviar para a rede</button><button class="btn leve" id="btnRedeAtualizar">Atualizar</button></div>
+    <div class="msg" id="msgRede"></div>
+    <div id="redeHist" style="margin-top:12px;font-size:14px"></div>
+    <details style="margin-top:16px">
+      <summary style="font-size:14px">Configurar servidor da rede (uma vez)</summary>
+      <label for="rServidor">Endereço do servidor (Apps Script)</label>
+      <input id="rServidor" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+      <label for="rSenha">Senha da rede</label>
+      <input id="rSenha" type="password" autocomplete="off">
+      <div class="acoes"><button class="btn leve" id="btnRedeSalvar">Salvar neste navegador</button></div>
+      <p style="font-size:13px;color:var(--cinza)">Como criar o servidor grátis: <a href="https://github.com/copy9/hermes/blob/main/rede/LEIA-ME.md" target="_blank" rel="noopener">rede/LEIA-ME.md</a>.</p>
+    </details>
+  </details>
+
   <details class="card" style="max-width:720px;margin:22px auto 0">
     <summary>Códigos já gerados</summary>
     <div id="hist" style="margin-top:12px"></div>
@@ -312,6 +346,60 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
   };
   $('btnLimpar').onclick = () => { if (confirm('Apagar a lista de códigos deste navegador?')) { localStorage.removeItem('hermes_hist'); hist(); } };
   hist();
+
+  /* ---------------- Rede Hermes ---------------- */
+  const R = { servidor: localStorage.getItem('hermes_rede_servidor') || '', senha: localStorage.getItem('hermes_rede_senha') || '', sites: [] };
+  $('rServidor').value = R.servidor; $('rSenha').value = R.senha;
+  async function redeChamar(body) {
+    const r = await fetch(R.servidor, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    return r.json();
+  }
+  async function carregarConfig() {
+    if (R.servidor) return;
+    try { const c = await (await fetch('rede/config.json', { cache: 'no-store' })).json(); if (c.servidor) { R.servidor = c.servidor; $('rServidor').value = c.servidor; } } catch (e) {}
+  }
+  async function redeAtualizar() {
+    limpar('msgRede');
+    await carregarConfig();
+    if (!R.servidor || !R.senha) { $('redeResumo').textContent = 'Configure o servidor da rede abaixo (uma vez).'; return; }
+    try {
+      const d = await redeChamar({ acao: 'listar', senha: R.senha });
+      if (!d.ok) { msg('msgRede', d.erro === 'senha' ? 'Senha da rede errada.' : 'O servidor recusou o pedido.', false); return; }
+      R.sites = d.sites || [];
+      const ativos = R.sites.filter((x) => Number(x.rede) === 1);
+      $('redeResumo').innerHTML = '<b>' + R.sites.length + '</b> sites com o Hermes · <b>' + ativos.length + '</b> recebem matérias da rede';
+      $('redeHist').innerHTML = (d.materias || []).map((m) => '<div style="padding:6px 0;border-top:1px solid #eee">' + new Date(m.criada * 1000).toLocaleString('pt-BR') + ' · ' + String(m.titulo).replace(/</g, '&lt;') + ' · enviada a ' + m.alvos + ' · <b>publicada em ' + m.entregues + '</b></div>').join('');
+    } catch (e) { msg('msgRede', 'Não consegui falar com o servidor da rede.', false); }
+  }
+  $('btnRedeSalvar').onclick = () => {
+    R.servidor = $('rServidor').value.trim(); R.senha = $('rSenha').value;
+    localStorage.setItem('hermes_rede_servidor', R.servidor); localStorage.setItem('hermes_rede_senha', R.senha);
+    redeAtualizar();
+  };
+  $('btnRedeAtualizar').onclick = redeAtualizar;
+  $('rede').addEventListener('toggle', () => { if ($('rede').open) redeAtualizar(); });
+  $('btnRede').onclick = async () => {
+    limpar('msgRede');
+    if (!chave) { msg('msgRede', 'Primeiro gere um código lá em cima para o painel pedir o seu arquivo de chave.', false); return; }
+    if (!$('rTitulo').value.trim() || !$('rTexto').value.trim()) { msg('msgRede', 'Preencha o título e o texto.', false); return; }
+    if (!R.servidor || !R.senha) { msg('msgRede', 'Configure o servidor da rede primeiro.', false); return; }
+    const qtd = document.querySelector('input[name="rqtd"]:checked').value;
+    let alvos = '*';
+    if (qtd !== '*') {
+      const ativos = R.sites.filter((x) => Number(x.rede) === 1).map((x) => x.dominio);
+      if (!ativos.length) { msg('msgRede', 'Nenhum site recebendo matérias ainda. Clique em Atualizar.', false); return; }
+      alvos = ativos.sort(() => Math.random() - 0.5).slice(0, Number(qtd));
+    }
+    try {
+      $('btnRede').disabled = true;
+      const a = await H.signArticle(chave.key, { titulo: $('rTitulo').value, texto: $('rTexto').value, categoria: $('rCategoria').value, imagem: $('rImagem').value, credito: $('rCredito').value, alvos });
+      const d = await redeChamar({ acao: 'enviar', senha: R.senha, titulo: a.payload.titulo, alvos, materia: { id: a.id, p: a.p, s: a.s } });
+      if (!d.ok) throw new Error(d.erro === 'senha' ? 'Senha da rede errada.' : 'O servidor recusou a matéria.');
+      msg('msgRede', 'Enviada para ' + (alvos === '*' ? 'todos os sites da rede' : alvos.length + ' site(s)') + '. Os sites publicam em até 30 minutos.', true);
+      $('rTitulo').value = ''; $('rTexto').value = ''; $('rImagem').value = ''; $('rCredito').value = '';
+      redeAtualizar();
+    } catch (e) { msg('msgRede', e.message || 'Erro ao enviar.', false); } finally { $('btnRede').disabled = false; }
+  };
 })();
 </script>
 </body>
