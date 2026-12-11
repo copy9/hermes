@@ -79,6 +79,14 @@ td{padding:9px 8px;border-bottom:1px solid #ece4d0;vertical-align:middle}
 footer{text-align:center;color:var(--cinza);font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:17px;padding:10px 20px 40px}
 footer svg{opacity:.7}
 .oculto{display:none}
+.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plano{margin:0;cursor:pointer}
+.plano input{position:absolute;opacity:0;pointer-events:none}
+.plano span{display:block;text-align:center;padding:14px 8px;border:1px solid #d8cdb2;border-radius:10px;background:#fffefb;font-family:Cinzel,Georgia,serif;font-size:17px;color:var(--azul);transition:all .15s}
+.plano span small{display:block;font-family:Inter,system-ui,sans-serif;font-size:12px;color:var(--cinza);margin-top:3px;letter-spacing:0}
+.plano input:checked + span{border-color:var(--ouro);background:linear-gradient(180deg,#fbf0cf,#f3e2ae);box-shadow:0 0 0 3px rgba(201,162,74,.25)}
+details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(--azul);font-size:17px;letter-spacing:.04em}
+@media (max-width:560px){.planos{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -102,78 +110,71 @@ footer svg{opacity:.7}
     </svg>
     <div>
       <h1>HERMES</h1>
-      <p>Oráculo de tokens: o mensageiro dos deuses entrega a licença certa ao site certo.</p>
-      <span class="selo">Assinatura Ed25519 · tudo acontece no seu navegador</span>
+      <p>O mensageiro dos deuses entrega a licença certa ao site certo.</p>
+      <span class="selo">Tudo acontece no seu navegador</span>
     </div>
   </div>
   <div class="meandro"></div>
 </header>
 
 <main>
-  <div class="grade">
+  <section class="card" style="max-width:720px;margin:0 auto">
+    <div class="passo"><span class="num">&#9764;</span><h2>Gerar código de ativação</h2></div>
+    <p class="sub">Digite o site do cliente, escolha o plano e clique em gerar.</p>
 
-    <section class="card">
-      <div class="passo"><span class="num">I</span><h2>Forjar as chaves</h2></div>
-      <p class="sub">Feito uma única vez, como as sandálias aladas que Hefesto forjou.</p>
-      <p style="font-size:14.5px;line-height:1.55;margin:0">Cria o par de chaves do seu Hermes. A <strong>chave privada</strong> é baixada como arquivo e fica só com você; a <strong>chave pública</strong> vai dentro do plugin.</p>
-      <div class="acoes"><button class="btn" id="btnForjar">Forjar par de chaves</button></div>
-      <div id="forjada" class="oculto">
-        <label>Chave pública (vai no plugin)</label>
-        <code class="chave" id="pubForjada"></code>
+    <div id="semChave" class="oculto">
+      <div class="aviso" style="margin-top:0">
+        <strong>Só na primeira vez neste computador:</strong> escolha o arquivo <strong>hermes-chave-privada.json</strong> (aquele que foi baixado quando você criou as chaves). O painel guarda ele neste navegador e não pede de novo.
       </div>
-      <div class="aviso">Guarde o arquivo <strong>hermes-chave-privada.json</strong> em lugar seguro e faça backup. Nunca envie esse arquivo para o GitHub. Sem ele, não dá para emitir tokens para os plugins já entregues.</div>
-      <div class="msg" id="msgForjar"></div>
-    </section>
-
-    <section class="card">
-      <div class="passo"><span class="num">II</span><h2>Empunhar o caduceu</h2></div>
-      <p class="sub">Carregue sua chave privada para assinar tokens.</p>
-      <label for="arqChave">Arquivo da chave privada</label>
+      <label for="arqChave">Arquivo hermes-chave-privada.json</label>
       <input type="file" id="arqChave" accept=".json,application/json">
-      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="lembrar" style="width:auto"> Lembrar só enquanto esta aba estiver aberta</label>
-      <div class="estado" id="estado"><span class="ponto"></span><span id="estadoTxt">Nenhuma chave carregada.</span></div>
-      <div class="acoes"><button class="btn leve" id="btnEsquecer">Esquecer chave</button></div>
       <div class="msg" id="msgChave"></div>
-    </section>
+    </div>
 
-    <section class="card larga">
-      <div class="passo"><span class="num">III</span><h2>Emitir o token</h2></div>
-      <p class="sub">Cada token é selado para um único domínio: não serve em outro site.</p>
-      <div class="linha3">
-        <div><label for="dominio">Domínio do site do cliente</label><input id="dominio" placeholder="portaldocliente.com.br" autocomplete="off"></div>
-        <div><label for="tipo">Tipo</label><select id="tipo"><option value="mensal">Mensal</option><option value="anual">Anual (12 meses)</option><option value="vitalicio">Vitalício</option></select></div>
-        <div><label for="meses">Meses</label><input id="meses" type="number" min="1" max="24" value="1"></div>
+    <div id="comChave" class="oculto">
+      <label for="dominio">Site do cliente</label>
+      <input id="dominio" placeholder="portaldocliente.com.br" autocomplete="off" style="font-size:17px">
+      <label>Plano</label>
+      <div class="planos">
+        <label class="plano"><input type="radio" name="plano" value="mensal" checked><span>Mensal<small>30 dias</small></span></label>
+        <label class="plano"><input type="radio" name="plano" value="anual"><span>Anual<small>12 meses</small></span></label>
+        <label class="plano"><input type="radio" name="plano" value="vitalicio"><span>Vitalício<small>para sempre</small></span></label>
       </div>
-      <label for="cliente">Cliente (opcional)</label>
-      <input id="cliente" placeholder="Nome do cliente" autocomplete="off">
-      <div class="acoes"><button class="btn azul" id="btnEmitir">Emitir token</button></div>
+      <div class="acoes"><button class="btn azul" id="btnEmitir" style="font-size:16px;padding:13px 22px">Gerar código</button></div>
       <div id="saida" class="oculto">
-        <label>Token do cliente</label>
+        <label>Código para enviar ao cliente</label>
         <textarea id="token" class="token" readonly></textarea>
-        <div class="acoes"><button class="btn" id="btnCopiar">Copiar token</button><span id="resumo" style="font-size:14px;color:var(--cinza)"></span></div>
+        <div class="acoes"><button class="btn" id="btnCopiar">Copiar código</button><span id="resumo" style="font-size:14px;color:var(--cinza)"></span></div>
+        <p style="font-size:14px;color:var(--cinza);margin-bottom:0">O cliente cola esse código no plugin Hermes (menu Hermes, botão "Informar token") e o site é liberado na hora.</p>
       </div>
       <div class="msg" id="msgToken"></div>
-    </section>
+    </div>
+  </section>
 
-    <section class="card larga">
-      <div class="passo"><span class="num">IV</span><h2>Selar o plugin</h2></div>
-      <p class="sub">Grava a sua chave pública dentro do hermes.zip que você entrega aos clientes.</p>
-      <div class="linha">
-        <div><label for="arqZip">hermes.zip original (versão 1.7 ou mais nova)</label><input type="file" id="arqZip" accept=".zip,application/zip"></div>
-        <div style="display:flex;align-items:flex-end"><button class="btn" id="btnSelar">Baixar hermes.zip selado</button></div>
-      </div>
-      <div class="aviso">Use a chave carregada no passo II. O plugin selado aceita qualquer token emitido por ela e libera o site na hora, sem aprovação manual.</div>
-      <div class="msg" id="msgZip"></div>
-    </section>
+  <details class="card" style="max-width:720px;margin:22px auto 0">
+    <summary>Códigos já gerados</summary>
+    <div id="hist" style="margin-top:12px"></div>
+    <div class="acoes"><button class="btn leve" id="btnExportar">Exportar CSV</button><button class="btn leve" id="btnLimpar">Limpar lista</button></div>
+  </details>
 
-    <section class="card larga">
-      <div class="passo"><span class="num">V</span><h2>Registros do mensageiro</h2></div>
-      <p class="sub">Histórico salvo apenas neste navegador.</p>
-      <div id="hist"></div>
-      <div class="acoes"><button class="btn leve" id="btnExportar">Exportar CSV</button><button class="btn leve" id="btnLimpar">Limpar histórico</button></div>
-    </section>
+  <details class="card" style="max-width:720px;margin:22px auto 0">
+    <summary>Avançado (não precisa mexer)</summary>
+    <div class="estado" id="estado" style="margin-top:14px"><span class="ponto"></span><span id="estadoTxt"></span></div>
+    <p style="font-size:14px;line-height:1.5">A chave fica guardada só neste navegador, neste computador. Em outro computador ou navegador, o painel pede o arquivo de novo.</p>
+    <div class="acoes"><button class="btn leve" id="btnTrocar">Usar outro arquivo de chave</button><button class="btn leve" id="btnEsquecer">Apagar a chave deste navegador</button></div>
 
-  </div>
+    <h3 style="font-family:Cinzel,Georgia,serif;color:var(--azul);margin:22px 0 4px;font-size:16px">Selar outro hermes.zip</h3>
+    <p style="font-size:14px;margin:0">O hermes.zip entregue pelo suporte já vem com a sua chave. Use isto só se receber um zip sem chave.</p>
+    <input type="file" id="arqZip" accept=".zip,application/zip" style="margin-top:8px">
+    <div class="acoes"><button class="btn leve" id="btnSelar">Baixar hermes.zip selado</button></div>
+    <div class="msg" id="msgZip"></div>
+
+    <h3 style="font-family:Cinzel,Georgia,serif;color:var(--azul);margin:22px 0 4px;font-size:16px">Criar chaves novas</h3>
+    <p style="font-size:14px;margin:0"><strong>Cuidado:</strong> chaves novas não funcionam com os plugins já entregues. Só use se for recomeçar do zero.</p>
+    <div class="acoes"><button class="btn leve" id="btnForjar">Criar chaves novas</button></div>
+    <div id="forjada" class="oculto"><label>Chave pública nova</label><code class="chave" id="pubForjada"></code></div>
+    <div class="msg" id="msgForjar"></div>
+  </details>
 </main>
 
 <div class="meandro" style="opacity:.6"></div>
@@ -187,70 +188,53 @@ footer svg{opacity:.7}
 (function () {
   const H = window.HermesTokens;
   const $ = (id) => document.getElementById(id);
+  const CHAVE_DO_PLUGIN = 'K4Gvix9Xe+p2Lk+J8/im5T3f7+1SdJehtcoy55uWhds=';
+  const GUARDA = 'hermes_chave_privada';
   let chave = null;
 
   function msg(el, texto, ok) { const m = $(el); m.textContent = texto; m.className = 'msg ' + (ok ? 'ok' : 'erro'); }
   function limpar(el) { $(el).className = 'msg'; }
-  function estado() {
-    const on = !!chave;
-    $('estado').classList.toggle('on', on);
-    $('estadoTxt').textContent = on ? 'Chave carregada. Pública: ' + chave.publicKey.slice(0, 18) + '…' : 'Nenhuma chave carregada.';
+  function tela() {
+    $('semChave').classList.toggle('oculto', !!chave);
+    $('comChave').classList.toggle('oculto', !chave);
+    $('estado').classList.toggle('on', !!chave);
+    if (!chave) { $('estadoTxt').textContent = 'Nenhuma chave guardada neste navegador.'; return; }
+    const igual = chave.publicKey === CHAVE_DO_PLUGIN;
+    $('estadoTxt').textContent = igual ? 'Chave guardada neste navegador. É a mesma do plugin entregue.' : 'Atenção: esta chave NÃO é a do plugin entregue. Os códigos gerados com ela não vão funcionar nesse plugin.';
   }
   function baixar(nome, dados, tipo) {
     const url = URL.createObjectURL(new Blob([dados], { type: tipo }));
     const a = Object.assign(document.createElement('a'), { href: url, download: nome });
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
-  async function suporte() {
-    try { await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign']); return true; } catch (e) { return false; }
+  async function guardar(texto) {
+    chave = await H.loadPrivateKey(texto);
+    localStorage.setItem(GUARDA, typeof texto === 'string' ? texto : JSON.stringify(texto));
+    sessionStorage.removeItem('hermes_chave');
+    tela();
   }
 
-  suporte().then((ok) => {
-    if (!ok) msg('msgForjar', 'Este navegador não suporta assinaturas Ed25519. Use a versão mais recente do Chrome, Edge, Firefox ou Safari.', false);
-  });
-
-  // Restaura a chave da aba, se o usuário pediu.
-  const salva = sessionStorage.getItem('hermes_chave');
-  if (salva) { H.loadPrivateKey(salva).then((k) => { chave = k; $('lembrar').checked = true; estado(); }).catch(() => sessionStorage.removeItem('hermes_chave')); }
-
-  $('btnForjar').onclick = async () => {
-    limpar('msgForjar');
-    if (chave && !confirm('Já existe uma chave carregada. Forjar outra cria uma chave NOVA, e os plugins selados com a anterior não aceitarão tokens dela. Continuar?')) return;
-    try {
-      const kp = await H.generateKeyPair();
-      baixar('hermes-chave-privada.json', JSON.stringify(kp.file, null, 2), 'application/json');
-      $('pubForjada').textContent = kp.publicKey; $('forjada').classList.remove('oculto');
-      chave = await H.loadPrivateKey(kp.file); estado();
-      if ($('lembrar').checked) sessionStorage.setItem('hermes_chave', JSON.stringify(kp.file));
-      msg('msgForjar', 'Par de chaves criado. O arquivo da chave privada foi baixado e a chave já está carregada no passo II.', true);
-    } catch (e) { msg('msgForjar', 'Não foi possível criar as chaves: ' + e.message, false); }
-  };
+  // Recupera a chave guardada (também a da versão anterior do painel, que ficava só na aba).
+  const salva = localStorage.getItem(GUARDA) || sessionStorage.getItem('hermes_chave');
+  if (salva) guardar(salva).catch(() => { localStorage.removeItem(GUARDA); tela(); }); else tela();
 
   $('arqChave').onchange = async (ev) => {
     limpar('msgChave');
     const f = ev.target.files[0]; if (!f) return;
     try {
-      const txt = await f.text();
-      chave = await H.loadPrivateKey(txt); estado();
-      if ($('lembrar').checked) sessionStorage.setItem('hermes_chave', txt);
-      msg('msgChave', 'Chave carregada. Ela fica só na memória deste navegador.', true);
-    } catch (e) { chave = null; estado(); msg('msgChave', e.message, false); }
+      await guardar(await f.text());
+      if (chave.publicKey !== CHAVE_DO_PLUGIN) msg('msgToken', 'Atenção: este arquivo de chave não é o do plugin entregue. Os códigos não vão funcionar nesse plugin.', false);
+    } catch (e) { msg('msgChave', 'Esse arquivo não é o hermes-chave-privada.json. ' + e.message, false); }
     ev.target.value = '';
   };
-  $('lembrar').onchange = () => {
-    if (!$('lembrar').checked) sessionStorage.removeItem('hermes_chave');
-    else if (chave) sessionStorage.setItem('hermes_chave', JSON.stringify(chave.raw));
-  };
-  $('btnEsquecer').onclick = () => { chave = null; sessionStorage.removeItem('hermes_chave'); estado(); msg('msgChave', 'Chave removida deste navegador.', true); };
-  $('tipo').onchange = () => { $('meses').disabled = $('tipo').value !== 'mensal'; };
 
   $('btnEmitir').onclick = async () => {
     limpar('msgToken');
-    if (!chave) return msg('msgToken', 'Carregue a chave privada no passo II.', false);
+    const plano = document.querySelector('input[name="plano"]:checked').value;
     try {
-      const r = await H.makeToken(chave.key, { domain: $('dominio').value, type: $('tipo').value, months: $('meses').value, client: $('cliente').value });
+      const r = await H.makeToken(chave.key, { domain: $('dominio').value, type: plano, months: 1 });
       $('token').value = r.token; $('saida').classList.remove('oculto');
-      const vence = r.payload.t === 'v' ? 'vitalício' : 'vence em ' + new Date(r.payload.e * 1000).toLocaleString('pt-BR');
+      const vence = r.payload.t === 'v' ? 'vitalício' : 'vale até ' + new Date(r.payload.e * 1000).toLocaleDateString('pt-BR');
       $('resumo').textContent = r.payload.d + ' · ' + vence;
       const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
       h.unshift({ cliente: r.payload.c, dominio: r.payload.d, tipo: r.payload.t, emitido: r.payload.i, vence: r.payload.e, token: r.token });
@@ -258,30 +242,43 @@ footer svg{opacity:.7}
       hist();
     } catch (e) { msg('msgToken', e.message, false); }
   };
-  $('btnCopiar').onclick = async () => { await navigator.clipboard.writeText($('token').value); $('btnCopiar').textContent = 'Copiado!'; setTimeout(() => ($('btnCopiar').textContent = 'Copiar token'), 1500); };
+  $('btnCopiar').onclick = async () => { await navigator.clipboard.writeText($('token').value); $('btnCopiar').textContent = 'Copiado!'; setTimeout(() => ($('btnCopiar').textContent = 'Copiar código'), 1500); };
+
+  $('btnTrocar').onclick = () => { chave = null; tela(); $('arqChave').click(); };
+  $('btnEsquecer').onclick = () => { if (confirm('Apagar a chave deste navegador? Você vai precisar escolher o arquivo de novo.')) { localStorage.removeItem(GUARDA); sessionStorage.removeItem('hermes_chave'); chave = null; tela(); } };
 
   $('btnSelar').onclick = async () => {
     limpar('msgZip');
-    if (!chave) return msg('msgZip', 'Carregue a chave privada no passo II.', false);
-    const f = $('arqZip').files[0]; if (!f) return msg('msgZip', 'Escolha o hermes.zip original.', false);
+    if (!chave) return msg('msgZip', 'Escolha primeiro o arquivo da chave.', false);
+    const f = $('arqZip').files[0]; if (!f) return msg('msgZip', 'Escolha o hermes.zip.', false);
     try {
       const out = await H.injectPublicKey(new Uint8Array(await f.arrayBuffer()), chave.publicKey);
       baixar('hermes.zip', out, 'application/zip');
-      msg('msgZip', 'Pronto: hermes.zip selado com a sua chave pública. É esse arquivo que você entrega aos clientes.', true);
+      msg('msgZip', 'Pronto: hermes.zip selado com a sua chave.', true);
     } catch (e) { msg('msgZip', e.message, false); }
   };
 
+  $('btnForjar').onclick = async () => {
+    limpar('msgForjar');
+    if (!confirm('Criar chaves NOVAS? Os plugins já entregues não vão aceitar códigos das chaves novas.')) return;
+    try {
+      const kp = await H.generateKeyPair();
+      baixar('hermes-chave-privada.json', JSON.stringify(kp.file, null, 2), 'application/json');
+      $('pubForjada').textContent = kp.publicKey; $('forjada').classList.remove('oculto');
+      msg('msgForjar', 'Chaves novas criadas e arquivo baixado. Para usá-las, envie a chave pública nova ao suporte para gerar um plugin novo, e depois carregue o arquivo em "Usar outro arquivo de chave".', true);
+    } catch (e) { msg('msgForjar', 'Não foi possível criar as chaves: ' + e.message, false); }
+  };
+
   function fmt(ts) { return ts ? new Date(ts * 1000).toLocaleDateString('pt-BR') : '—'; }
+  function nomeTipo(t) { return t === 'v' ? 'Vitalício' : t === 'a' ? 'Anual' : 'Mensal'; }
   function hist() {
     const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
-    if (!h.length) { $('hist').innerHTML = '<p style="color:var(--cinza);margin:0">Nenhum token emitido neste navegador.</p>'; return; }
+    if (!h.length) { $('hist').innerHTML = '<p style="color:var(--cinza);margin:0">Nenhum código gerado neste navegador.</p>'; return; }
     const t = document.createElement('table');
-    t.innerHTML = '<tr><th>Cliente</th><th>Domínio</th><th>Tipo</th><th>Emitido</th><th>Vence</th><th></th></tr>';
+    t.innerHTML = '<tr><th>Site</th><th>Plano</th><th>Gerado</th><th>Vale até</th><th></th></tr>';
     h.forEach((r) => {
       const tr = document.createElement('tr');
-      [r.cliente || '—', r.dominio].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
-      const tp = document.createElement('td'); tp.innerHTML = r.tipo === 'v' ? '<span class="pill v">Vitalício</span>' : r.tipo === 'a' ? '<span class="pill v">Anual</span>' : '<span class="pill">Mensal</span>'; tr.appendChild(tp);
-      [fmt(r.emitido), r.tipo === 'v' ? '—' : fmt(r.vence)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      [r.dominio, nomeTipo(r.tipo), fmt(r.emitido), r.tipo === 'v' ? '—' : fmt(r.vence)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
       const td = document.createElement('td'); const b = document.createElement('button'); b.className = 'btn leve'; b.style.padding = '6px 12px'; b.textContent = 'Copiar';
       b.onclick = async () => { await navigator.clipboard.writeText(r.token); b.textContent = 'Copiado!'; };
       td.appendChild(b); tr.appendChild(td); t.appendChild(tr);
@@ -290,11 +287,11 @@ footer svg{opacity:.7}
   }
   $('btnExportar').onclick = () => {
     const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
-    const csv = ['cliente;dominio;tipo;emitido;vence;token'].concat(h.map((r) => [r.cliente, r.dominio, r.tipo === 'v' ? 'vitalicio' : r.tipo === 'a' ? 'anual' : 'mensal', fmt(r.emitido), r.tipo === 'v' ? '' : fmt(r.vence), r.token].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'))).join('\n');
-    baixar('hermes-tokens.csv', '﻿' + csv, 'text/csv');
+    const csv = ['site;plano;gerado;vale_ate;codigo'].concat(h.map((r) => [r.dominio, nomeTipo(r.tipo), fmt(r.emitido), r.tipo === 'v' ? '' : fmt(r.vence), r.token].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'))).join('\n');
+    baixar('hermes-codigos.csv', '﻿' + csv, 'text/csv');
   };
-  $('btnLimpar').onclick = () => { if (confirm('Apagar o histórico deste navegador?')) { localStorage.removeItem('hermes_hist'); hist(); } };
-  hist(); estado();
+  $('btnLimpar').onclick = () => { if (confirm('Apagar a lista de códigos deste navegador?')) { localStorage.removeItem('hermes_hist'); hist(); } };
+  hist();
 })();
 </script>
 </body>

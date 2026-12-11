@@ -18,21 +18,15 @@ Nada é enviado para servidor nenhum.
 2. Em *Build and deployment*, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)` e salve.
 3. Em alguns minutos o painel fica em `https://copy9.github.io/hermes/`.
 
-## Primeiro uso (uma vez só)
+## Como usar
 
-1. **I · Forjar as chaves**: clique em *Forjar par de chaves*. O arquivo `hermes-chave-privada.json` é baixado.
-   - Guarde esse arquivo em lugar seguro e faça backup (pen drive, cofre de senhas).
-   - **Nunca** coloque esse arquivo no GitHub. O `.gitignore` já bloqueia esse nome, mas não envie mesmo assim.
-   - Se ele se perder, os plugins já entregues não aceitam tokens de uma chave nova.
-2. **IV · Selar o plugin**: escolha o `hermes.zip` original (versão 1.7 ou mais nova) e baixe o `hermes.zip` selado. Esse é o arquivo que você entrega aos clientes.
+1. Abra https://copy9.github.io/hermes/
+2. **Só na primeira vez em cada computador:** escolha o arquivo `hermes-chave-privada.json`. O painel guarda ele neste navegador.
+3. Digite o site do cliente, escolha o plano (Mensal, Anual ou Vitalício) e clique em **Gerar código**.
+4. Clique em **Copiar código** e envie ao cliente. Ele cola o código no plugin e o site é liberado na hora.
 
-## Gerar um token para um cliente
-
-1. Abra o painel e, no passo **II**, carregue o arquivo `hermes-chave-privada.json`.
-2. No passo **III**, informe o domínio do cliente (o mesmo que aparece na janela "Ative o Hermes" do plugin), o tipo e os meses.
-3. Clique em *Emitir token*, copie e envie ao cliente. Ele cola o token no plugin e o site é liberado na hora.
-
-O histórico de tokens fica salvo só no navegador em que você os emitiu. Use *Exportar CSV* para guardar uma cópia.
+Guarde o arquivo `hermes-chave-privada.json` com cuidado e faça backup. Nunca envie esse arquivo ao GitHub.
+Criar chaves novas e selar outro zip ficam em **Avançado** e normalmente não são necessários.
 
 ## Segurança: o que esperar
 
