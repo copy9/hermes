@@ -141,7 +141,7 @@ footer svg{opacity:.7}
       <p class="sub">Cada token é selado para um único domínio: não serve em outro site.</p>
       <div class="linha3">
         <div><label for="dominio">Domínio do site do cliente</label><input id="dominio" placeholder="portaldocliente.com.br" autocomplete="off"></div>
-        <div><label for="tipo">Tipo</label><select id="tipo"><option value="mensal">Mensal</option><option value="vitalicio">Vitalício</option></select></div>
+        <div><label for="tipo">Tipo</label><select id="tipo"><option value="mensal">Mensal</option><option value="anual">Anual (12 meses)</option><option value="vitalicio">Vitalício</option></select></div>
         <div><label for="meses">Meses</label><input id="meses" type="number" min="1" max="24" value="1"></div>
       </div>
       <label for="cliente">Cliente (opcional)</label>
@@ -242,7 +242,7 @@ footer svg{opacity:.7}
     else if (chave) sessionStorage.setItem('hermes_chave', JSON.stringify(chave.raw));
   };
   $('btnEsquecer').onclick = () => { chave = null; sessionStorage.removeItem('hermes_chave'); estado(); msg('msgChave', 'Chave removida deste navegador.', true); };
-  $('tipo').onchange = () => { $('meses').disabled = $('tipo').value === 'vitalicio'; };
+  $('tipo').onchange = () => { $('meses').disabled = $('tipo').value !== 'mensal'; };
 
   $('btnEmitir').onclick = async () => {
     limpar('msgToken');
@@ -280,7 +280,7 @@ footer svg{opacity:.7}
     h.forEach((r) => {
       const tr = document.createElement('tr');
       [r.cliente || '—', r.dominio].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
-      const tp = document.createElement('td'); tp.innerHTML = r.tipo === 'v' ? '<span class="pill v">Vitalício</span>' : '<span class="pill">Mensal</span>'; tr.appendChild(tp);
+      const tp = document.createElement('td'); tp.innerHTML = r.tipo === 'v' ? '<span class="pill v">Vitalício</span>' : r.tipo === 'a' ? '<span class="pill v">Anual</span>' : '<span class="pill">Mensal</span>'; tr.appendChild(tp);
       [fmt(r.emitido), r.tipo === 'v' ? '—' : fmt(r.vence)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
       const td = document.createElement('td'); const b = document.createElement('button'); b.className = 'btn leve'; b.style.padding = '6px 12px'; b.textContent = 'Copiar';
       b.onclick = async () => { await navigator.clipboard.writeText(r.token); b.textContent = 'Copiado!'; };
@@ -290,7 +290,7 @@ footer svg{opacity:.7}
   }
   $('btnExportar').onclick = () => {
     const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
-    const csv = ['cliente;dominio;tipo;emitido;vence;token'].concat(h.map((r) => [r.cliente, r.dominio, r.tipo === 'v' ? 'vitalicio' : 'mensal', fmt(r.emitido), r.tipo === 'v' ? '' : fmt(r.vence), r.token].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'))).join('\n');
+    const csv = ['cliente;dominio;tipo;emitido;vence;token'].concat(h.map((r) => [r.cliente, r.dominio, r.tipo === 'v' ? 'vitalicio' : r.tipo === 'a' ? 'anual' : 'mensal', fmt(r.emitido), r.tipo === 'v' ? '' : fmt(r.vence), r.token].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'))).join('\n');
     baixar('hermes-tokens.csv', '﻿' + csv, 'text/csv');
   };
   $('btnLimpar').onclick = () => { if (confirm('Apagar o histórico deste navegador?')) { localStorage.removeItem('hermes_hist'); hist(); } };

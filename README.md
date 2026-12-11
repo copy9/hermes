@@ -9,7 +9,7 @@ Nada é enviado para servidor nenhum.
 - O painel assina cada token com uma **chave privada Ed25519**, que fica só com você (num arquivo no seu computador).
 - O plugin guarda apenas a **chave pública** e confere a assinatura. Um token verdadeiro libera o site na hora. Um token falso, vencido ou de outro domínio é recusado com uma mensagem clara.
 - Cada token é preso a **um domínio** (o `www.` é ignorado). Copiar o token para outro site não funciona.
-- Tipos: **mensal** (30 dias por mês escolhido, de 1 a 24) ou **vitalício**.
+- Tipos: **mensal** (30 dias por mês escolhido, de 1 a 24), **anual** (365 dias) ou **vitalício**.
 - Sem token, o plugin funciona em **teste por 24 horas ou 10 posts**, o que vier primeiro. Depois disso, abre a janela pedindo o token.
 
 ## Publicar no GitHub Pages

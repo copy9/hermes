@@ -34,10 +34,11 @@
   async function makeToken(privateKey, { domain, type, months, client, now }) {
     const d = normalizeDomain(domain);
     if (!/^[a-z0-9.-]+$/.test(d) || (d.indexOf('.') === -1 && d !== 'localhost')) throw new Error('Informe um domínio válido, por exemplo: portaldocliente.com.br');
-    const t = type === 'vitalicio' ? 'v' : 'm';
+    const t = type === 'vitalicio' ? 'v' : type === 'anual' ? 'a' : 'm';
     const i = Math.floor((now || Date.now()) / 1000);
     const m = Math.max(1, Math.min(24, parseInt(months, 10) || 1));
-    const payload = { d, t, e: t === 'v' ? 0 : i + m * 30 * 86400, i, c: String(client || '').slice(0, 60) };
+    const dias = t === 'a' ? 365 : m * 30;
+    const payload = { d, t, e: t === 'v' ? 0 : i + dias * 86400, i, c: String(client || '').slice(0, 60) };
     const bytes = enc.encode(JSON.stringify(payload));
     const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, bytes));
     return { token: 'HERMES-' + b64u(bytes) + '.' + b64u(sig), payload };
