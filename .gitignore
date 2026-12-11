@@ -1,0 +1,6 @@
+# A chave privada NUNCA pode ir para o repositório (ele é público).
+*chave-privada*.json
+*.key
+*.pem
+# Pacotes do plugin ficam fora do repositório.
+*.zip
