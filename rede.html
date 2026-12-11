@@ -145,6 +145,12 @@ textarea.corpo{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height
 .vazio{color:#b0b4bd}
 .ph{background:linear-gradient(135deg,#eef0f4,#e2e5eb);aspect-ratio:16/9;border-radius:4px;display:grid;place-items:center;color:#9aa1ad;font:500 13px Inter,sans-serif}
 .contador{font-size:12px;color:var(--cinza);text-align:right;margin-top:4px}
+.qtd{display:flex;gap:12px;align-items:center}
+.qtd input[type=number]{max-width:140px;font-size:18px;font-weight:600;text-align:center}
+.qtd .todos{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;cursor:pointer}
+.qtd .todos input{width:18px;height:18px}
+.combina{font-size:14px;margin:8px 0 0;padding:10px 12px;border-radius:9px;background:#f1ede2;color:#3a3f52}
+.combina b{color:var(--azul)}
 .hist div{padding:8px 0;border-top:1px solid #eee;font-size:14px}
 </style>
 </head>
@@ -170,7 +176,8 @@ textarea.corpo{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height
       <label for="rResumo">Linha fina (opcional)</label>
       <input id="rResumo" type="text" maxlength="300" placeholder="Uma frase que resume a notícia">
       <label for="rCategoria">Categoria</label>
-      <input id="rCategoria" type="text" placeholder="Ex.: Política">
+      <input id="rCategoria" type="text" list="listaCat" placeholder="Ex.: Política" autocomplete="off">
+      <datalist id="listaCat"></datalist>
       <label for="rTexto">Texto</label>
       <textarea id="rTexto" class="corpo" placeholder="Cole a matéria aqui. Deixe uma linha em branco entre os parágrafos. Para um intertítulo, comece a linha com ##"></textarea>
 
@@ -180,13 +187,12 @@ textarea.corpo{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height
       <div class="fotos" id="fotos"></div>
       <p style="font-size:12.5px;color:var(--cinza);margin:8px 0 0">Sem foto, cada site busca uma foto livre que combine com a matéria.</p>
 
-      <label>Enviar para</label>
-      <div class="alvo">
-        <label><input type="radio" name="rqtd" value="1"><span>1<small>site</small></span></label>
-        <label><input type="radio" name="rqtd" value="10"><span>10<small>sites</small></span></label>
-        <label><input type="radio" name="rqtd" value="100"><span>100<small>sites</small></span></label>
-        <label><input type="radio" name="rqtd" value="*" checked><span>Todos<small id="nTodos">sites</small></span></label>
+      <label for="rQtd">Quantos sites</label>
+      <div class="qtd">
+        <input id="rQtd" type="number" min="1" value="1">
+        <label class="todos"><input type="checkbox" id="rTodos" checked> Todos</label>
       </div>
+      <p class="combina" id="combina"></p>
       <div class="acoes"><button class="btn" id="btnRede">Publicar na rede</button><button class="btn leve" id="btnLimparForm">Limpar</button></div>
       <div class="msg" id="msgRede"></div>
       <div id="pedeChave" class="aviso" style="display:none">
@@ -318,6 +324,37 @@ textarea.corpo{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height
   ['dragleave', 'drop'].forEach((t) => $('drop').addEventListener(t, (e) => { e.preventDefault(); $('drop').classList.remove('sobre'); }));
   $('drop').addEventListener('drop', (e) => addArquivos(e.dataTransfer.files));
 
+  /* ---------- sites do mesmo tema ---------- */
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
+  function catsDe(site) { return String(site.categorias || '').split('|').map(norm).filter(Boolean); }
+  function combinam() {
+    const ativos = R.sites.filter((x) => Number(x.rede) === 1);
+    const c = norm($('rCategoria').value);
+    if (!c) return ativos;
+    return ativos.filter((x) => {
+      const tema = norm((x.nome || '') + ' ' + (x.tema || ''));
+      return catsDe(x).some((k) => k === c || k.includes(c) || c.includes(k)) || (' ' + tema + ' ').includes(' ' + c + ' ');
+    });
+  }
+  function atualizarAlvo() {
+    const lista = combinam(), n = lista.length, cat = $('rCategoria').value.trim();
+    $('rQtd').max = Math.max(1, n);
+    if (Number($('rQtd').value) > n && n) $('rQtd').value = n;
+    $('rQtd').disabled = $('rTodos').checked;
+    $('rTodos').parentNode.lastChild.textContent = ' Todos (' + n + ')';
+    $('combina').innerHTML = !R.sites.length ? 'Carregando os sites da rede…'
+      : n ? '<b>' + n + '</b> site' + (n > 1 ? 's' : '') + (cat ? ' com o tema <b>' + esc(cat) + '</b>' : '') + ' recebe' + (n > 1 ? 'm' : '') + ' matérias da rede.'
+      : 'Nenhum site' + (cat ? ' com o tema <b>' + esc(cat) + '</b>' : '') + ' recebe matérias da rede ainda.';
+  }
+  function preencherCategorias() {
+    const conta = {};
+    R.sites.filter((x) => Number(x.rede) === 1).forEach((x) => String(x.categorias || '').split('|').filter(Boolean).forEach((c) => { conta[c] = (conta[c] || 0) + 1; }));
+    $('listaCat').innerHTML = Object.keys(conta).sort((a, b) => conta[b] - conta[a]).slice(0, 80).map((c) => '<option value="' + esc(c) + '">' + conta[c] + ' sites</option>').join('');
+  }
+  $('rCategoria').addEventListener('input', atualizarAlvo);
+  $('rTodos').addEventListener('change', atualizarAlvo);
+  $('rQtd').addEventListener('input', () => { const n = combinam().length; if (Number($('rQtd').value) > n) $('rQtd').value = n; });
+
   /* ---------- servidor ---------- */
   $('rServidor').value = R.servidor;
   async function chamar(body) {
@@ -339,7 +376,7 @@ textarea.corpo{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height
       R.sites = d.sites || [];
       const ativos = R.sites.filter((x) => Number(x.rede) === 1).length;
       $('redeResumo').textContent = R.sites.length + ' sites com o Hermes · ' + ativos + ' recebem matérias da rede';
-      $('nTodos').textContent = ativos + ' sites';
+      preencherCategorias(); atualizarAlvo();
       $('redeHist').innerHTML = (d.materias || []).map((m) => '<div>' + new Date(m.criada * 1000).toLocaleString('pt-BR') + ' · <b>' + esc(m.titulo) + '</b> · enviada a ' + m.alvos + ' · publicada em ' + m.entregues + '</div>').join('') || '<div style="color:var(--cinza)">Nenhuma matéria enviada ainda.</div>';
     } catch (e) { $('redeResumo').textContent = 'Não consegui falar com o servidor da rede.'; }
   }
@@ -352,13 +389,12 @@ textarea.corpo{font-family:Inter,system-ui,sans-serif;font-size:15px;line-height
     if (!chave) { $('pedeChave').style.display = 'block'; msg('Escolha o seu arquivo de chave para publicar.', false); return; }
     if (!$('rTitulo').value.trim() || !$('rTexto').value.trim()) { msg('Preencha o título e o texto.', false); return; }
     if (!R.servidor) { msg('Servidor da rede não configurado.', false); return; }
-    const qtd = document.querySelector('input[name="rqtd"]:checked').value;
-    let alvos = '*';
-    if (qtd !== '*') {
-      const ativos = R.sites.filter((x) => Number(x.rede) === 1).map((x) => x.dominio);
-      if (!ativos.length) { msg('Nenhum site recebendo matérias ainda.', false); return; }
-      alvos = ativos.sort(() => Math.random() - 0.5).slice(0, Number(qtd));
-    }
+    const lista = combinam().map((x) => x.dominio);
+    if (!lista.length) { msg('Nenhum site' + ($('rCategoria').value.trim() ? ' com esse tema' : '') + ' recebe matérias da rede ainda.', false); return; }
+    const todos = $('rTodos').checked;
+    const qtd = todos ? lista.length : Math.max(1, Math.min(lista.length, parseInt($('rQtd').value, 10) || 1));
+    // Sem tema e "Todos": vale também para sites que entrarem depois.
+    const alvos = todos && !$('rCategoria').value.trim() ? '*' : lista.sort(() => Math.random() - 0.5).slice(0, qtd);
     const btn = $('btnRede'); btn.disabled = true;
     try {
       for (let i = 0; i < fotos.length; i++) {

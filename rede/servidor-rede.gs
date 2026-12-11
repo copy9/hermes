@@ -9,7 +9,7 @@
  */
 
 var ABAS = {
-  sites: ['dominio', 'url', 'versao', 'rede', 'licenca', 'primeiro_contato', 'ultimo_contato'],
+  sites: ['dominio', 'url', 'versao', 'rede', 'licenca', 'primeiro_contato', 'ultimo_contato', 'nome', 'tema', 'categorias'],
   materias: ['id', 'criada', 'titulo', 'alvos', 'p', 's'],
   entregas: ['id', 'dominio', 'link', 'quando'],
   imagens: ['id', 'parte', 'dados', 'quando']
@@ -113,17 +113,21 @@ function registrar_(b) {
   var dom = dominio_(b.dominio);
   if (!dom) return json_({ ok: false });
   var sh = aba_('sites');
+  // Planilhas criadas antes destas colunas: completa o cabeçalho.
+  if (sh.getRange(1, 8).getValue() !== 'nome') sh.getRange(1, 8, 1, 3).setValues([['nome', 'tema', 'categorias']]);
+  var extra = [String(b.nome || '').slice(0, 120), String(b.tema || '').slice(0, 200),
+    (Array.isArray(b.categorias) ? b.categorias : []).map(function (c) { return String(c).replace(/\|/g, ' ').slice(0, 60); }).slice(0, 40).join('|')];
   var v = sh.getDataRange().getValues();
   var agora = new Date();
   var linha = [dom, String(b.url || '').slice(0, 200), String(b.versao || '').slice(0, 20), b.rede ? 1 : 0, String(b.licenca || '').slice(0, 20)];
   for (var i = 1; i < v.length; i++) {
     if (v[i][0] === dom) {
       sh.getRange(i + 1, 1, 1, 5).setValues([linha]);
-      sh.getRange(i + 1, 7).setValue(agora);
+      sh.getRange(i + 1, 7, 1, 4).setValues([[agora].concat(extra)]);
       return json_({ ok: true });
     }
   }
-  sh.appendRow(linha.concat([agora, agora]));
+  sh.appendRow(linha.concat([agora, agora]).concat(extra));
   return json_({ ok: true });
 }
 
