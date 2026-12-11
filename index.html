@@ -194,8 +194,6 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
       <summary style="font-size:14px">Configurar servidor da rede (uma vez)</summary>
       <label for="rServidor">Endereço do servidor (Apps Script)</label>
       <input id="rServidor" type="url" placeholder="https://script.google.com/macros/s/.../exec">
-      <label for="rSenha">Senha da rede</label>
-      <input id="rSenha" type="password" autocomplete="off">
       <div class="acoes"><button class="btn leve" id="btnRedeSalvar">Salvar neste navegador</button></div>
       <p style="font-size:13px;color:var(--cinza)">Como criar o servidor grátis: <a href="https://github.com/copy9/hermes/blob/main/rede/LEIA-ME.md" target="_blank" rel="noopener">rede/LEIA-ME.md</a>.</p>
     </details>
@@ -348,8 +346,8 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
   hist();
 
   /* ---------------- Rede Hermes ---------------- */
-  const R = { servidor: localStorage.getItem('hermes_rede_servidor') || '', senha: localStorage.getItem('hermes_rede_senha') || '', sites: [] };
-  $('rServidor').value = R.servidor; $('rSenha').value = R.senha;
+  const R = { servidor: localStorage.getItem('hermes_rede_servidor') || '', sites: [] };
+  $('rServidor').value = R.servidor;
   async function redeChamar(body) {
     const r = await fetch(R.servidor, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     return r.json();
@@ -361,10 +359,12 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
   async function redeAtualizar() {
     limpar('msgRede');
     await carregarConfig();
-    if (!R.servidor || !R.senha) { $('redeResumo').textContent = 'Configure o servidor da rede abaixo (uma vez).'; return; }
+    if (!R.servidor) { $('redeResumo').textContent = 'Configure o servidor da rede abaixo (uma vez).'; return; }
+    if (!chave) { $('redeResumo').textContent = 'Gere um código lá em cima uma vez para o painel pedir o seu arquivo de chave; depois a rede aparece aqui.'; return; }
     try {
-      const d = await redeChamar({ acao: 'listar', senha: R.senha });
-      if (!d.ok) { msg('msgRede', d.erro === 'senha' ? 'Senha da rede errada.' : 'O servidor recusou o pedido.', false); return; }
+      const ts = Math.floor(Date.now() / 1000);
+      const d = await redeChamar({ acao: 'listar', ts, assinatura: await H.signAdmin(chave.key, 'listar', ts) });
+      if (!d.ok) { msg('msgRede', d.erro === 'assinatura' ? 'O servidor não reconheceu o seu arquivo de chave.' : 'O servidor recusou o pedido.', false); return; }
       R.sites = d.sites || [];
       const ativos = R.sites.filter((x) => Number(x.rede) === 1);
       $('redeResumo').innerHTML = '<b>' + R.sites.length + '</b> sites com o Hermes · <b>' + ativos.length + '</b> recebem matérias da rede';
@@ -372,8 +372,8 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
     } catch (e) { msg('msgRede', 'Não consegui falar com o servidor da rede.', false); }
   }
   $('btnRedeSalvar').onclick = () => {
-    R.servidor = $('rServidor').value.trim(); R.senha = $('rSenha').value;
-    localStorage.setItem('hermes_rede_servidor', R.servidor); localStorage.setItem('hermes_rede_senha', R.senha);
+    R.servidor = $('rServidor').value.trim();
+    localStorage.setItem('hermes_rede_servidor', R.servidor);
     redeAtualizar();
   };
   $('btnRedeAtualizar').onclick = redeAtualizar;
@@ -382,7 +382,7 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
     limpar('msgRede');
     if (!chave) { msg('msgRede', 'Primeiro gere um código lá em cima para o painel pedir o seu arquivo de chave.', false); return; }
     if (!$('rTitulo').value.trim() || !$('rTexto').value.trim()) { msg('msgRede', 'Preencha o título e o texto.', false); return; }
-    if (!R.servidor || !R.senha) { msg('msgRede', 'Configure o servidor da rede primeiro.', false); return; }
+    if (!R.servidor) { msg('msgRede', 'Configure o servidor da rede primeiro.', false); return; }
     const qtd = document.querySelector('input[name="rqtd"]:checked').value;
     let alvos = '*';
     if (qtd !== '*') {
@@ -393,8 +393,8 @@ details.card summary{cursor:pointer;font-family:Cinzel,Georgia,serif;color:var(-
     try {
       $('btnRede').disabled = true;
       const a = await H.signArticle(chave.key, { titulo: $('rTitulo').value, texto: $('rTexto').value, categoria: $('rCategoria').value, imagem: $('rImagem').value, credito: $('rCredito').value, alvos });
-      const d = await redeChamar({ acao: 'enviar', senha: R.senha, titulo: a.payload.titulo, alvos, materia: { id: a.id, p: a.p, s: a.s } });
-      if (!d.ok) throw new Error(d.erro === 'senha' ? 'Senha da rede errada.' : 'O servidor recusou a matéria.');
+      const d = await redeChamar({ acao: 'enviar', materia: { id: a.id, p: a.p, s: a.s } });
+      if (!d.ok) throw new Error(d.erro === 'assinatura' ? 'O servidor não reconheceu o seu arquivo de chave.' : 'O servidor recusou a matéria.');
       msg('msgRede', 'Enviada para ' + (alvos === '*' ? 'todos os sites da rede' : alvos.length + ' site(s)') + '. Os sites publicam em até 30 minutos.', true);
       $('rTitulo').value = ''; $('rTexto').value = ''; $('rImagem').value = ''; $('rCredito').value = '';
       redeAtualizar();

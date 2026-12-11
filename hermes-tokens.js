@@ -63,6 +63,11 @@
     return { id, p: b64u(bytes), s: b64u(sig), payload };
   }
 
+  async function signAdmin(privateKey, acao, ts) {
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, enc.encode(acao + ':' + ts)));
+    return b64u(sig);
+  }
+
   /* ---------- ZIP: lê o hermes.zip, troca a chave pública e devolve um zip novo ---------- */
   const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -140,5 +145,5 @@
     return writeZip(files);
   }
 
-  root.HermesTokens = { normalizeDomain, generateKeyPair, loadPrivateKey, makeToken, signArticle, injectPublicKey, readZip };
+  root.HermesTokens = { normalizeDomain, generateKeyPair, loadPrivateKey, makeToken, signArticle, signAdmin, injectPublicKey, readZip };
 })(typeof window !== 'undefined' ? window : globalThis);

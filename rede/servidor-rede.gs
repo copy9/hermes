@@ -2,8 +2,8 @@
  * Servidor grátis da Rede Hermes (Google Planilhas + Apps Script).
  *
  * Guarda a lista de sites que usam o Hermes e as matérias enviadas pelo painel.
- * Os sites só publicam matérias assinadas com a sua chave privada, então mesmo que
- * alguém descubra este endereço, não consegue publicar nada nos sites.
+ * Não tem senha: só o seu arquivo de chave (o mesmo dos códigos de licença) consegue
+ * listar os sites e enviar matérias, e os sites só publicam o que tem a sua assinatura.
  *
  * Instalação: veja rede/LEIA-ME.md no repositório.
  */
@@ -14,6 +14,30 @@ var ABAS = {
   entregas: ['id', 'dominio', 'link', 'quando']
 };
 var DIAS_MATERIA = 7;
+var CHAVE_PUBLICA = 'K4Gvix9Xe+p2Lk+J8/im5T3f7+1SdJehtcoy55uWhds=';
+
+function bytes_(b64) {
+  var s = String(b64 || '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return Uint8Array.from(Utilities.base64Decode(s), function (x) { return x & 255; });
+}
+
+function confere_(mensagemBytes, assinatura) {
+  try {
+    var sig = bytes_(assinatura);
+    return sig.length === 64 && nacl.sign.detached.verify(mensagemBytes, sig, bytes_(CHAVE_PUBLICA));
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Pedido do painel: assinatura de "acao:hora" com a chave do dono, válida por 10 minutos. */
+function donoOk_(b) {
+  var ts = Number(b.ts || 0);
+  if (Math.abs(Date.now() / 1000 - ts) > 600) return false;
+  var msg = Uint8Array.from(Utilities.newBlob(b.acao + ':' + ts).getBytes(), function (x) { return x & 255; });
+  return confere_(msg, b.assinatura);
+}
 
 function aba_(nome) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -38,11 +62,6 @@ function linhas_(nome) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
-
-function senhaOk_(senha) {
-  var certa = PropertiesService.getScriptProperties().getProperty('SENHA_ADMIN');
-  return !!certa && String(senha || '') === certa;
 }
 
 function dominio_(d) {
@@ -105,7 +124,7 @@ function entregue_(b) {
 }
 
 function listar_(b) {
-  if (!senhaOk_(b.senha)) return json_({ ok: false, erro: 'senha' });
+  if (!donoOk_(b)) return json_({ ok: false, erro: 'assinatura' });
   var entregas = linhas_('entregas');
   var materias = linhas_('materias').slice(-30).reverse().map(function (m) {
     var alvos = String(m.alvos);
@@ -119,10 +138,12 @@ function listar_(b) {
 }
 
 function enviar_(b) {
-  if (!senhaOk_(b.senha)) return json_({ ok: false, erro: 'senha' });
   var m = b.materia || {};
-  if (!m.p || !m.s || !m.id) return json_({ ok: false, erro: 'materia' });
-  var alvos = b.alvos === '*' ? '*' : (b.alvos || []).map(dominio_).join(',');
-  aba_('materias').appendRow([m.id, Math.floor(Date.now() / 1000), String(b.titulo || '').slice(0, 200), alvos, m.p, m.s]);
+  var pb = bytes_(m.p);
+  if (!m.p || !m.s || !confere_(pb, m.s)) return json_({ ok: false, erro: 'assinatura' });
+  var d = JSON.parse(Utilities.newBlob(Array.prototype.slice.call(pb).map(function (x) { return x > 127 ? x - 256 : x; })).getDataAsString('UTF-8'));
+  if (d.k !== 'rede' || !d.id) return json_({ ok: false, erro: 'materia' });
+  var alvos = d.alvos === '*' ? '*' : (d.alvos || []).map(dominio_).join(',');
+  aba_('materias').appendRow([d.id, Number(d.criada) || Math.floor(Date.now() / 1000), String(d.titulo || '').slice(0, 200), alvos, m.p, m.s]);
   return json_({ ok: true });
 }
