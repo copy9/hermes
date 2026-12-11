@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes · Oráculo de Tokens</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --azul:#0d1b3a; --azul2:#16295a; --azul3:#1f3a7a;
+  --ouro:#c9a24a; --ouro2:#e8cf8a; --ouro3:#8f6f25;
+  --marmore:#f6f2e9; --marmore2:#ebe4d4; --tinta:#1d2233; --cinza:#6b6f7d;
+  --erro:#9b2c2c; --ok:#2f6b3f;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:Inter,system-ui,"Segoe UI",Arial,sans-serif;color:var(--tinta);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(201,162,74,.10), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(31,58,122,.08), transparent 60%),
+    linear-gradient(180deg,#faf7f0, var(--marmore));
+  min-height:100vh;
+}
+/* veios do mármore */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cpath d='M-20 120 C120 60 180 220 320 150 S520 40 640 120' fill='none' stroke='%23d9cfb8' stroke-width='1.2'/%3E%3Cpath d='M-20 380 C90 330 200 470 330 400 S540 300 640 380' fill='none' stroke='%23e2d9c5' stroke-width='1'/%3E%3Cpath d='M60 -20 C120 140 40 260 140 420 S120 560 180 640' fill='none' stroke='%23e6dfcf' stroke-width='.8'/%3E%3C/svg%3E");}
+.meandro{height:18px;background-repeat:repeat-x;background-size:36px 18px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cpath d='M0 17 H30 V3 H6 V12 H22 V7 H12' fill='none' stroke='%23c9a24a' stroke-width='2'/%3E%3C/svg%3E");}
+header{position:relative;background:linear-gradient(160deg,var(--azul) 0%,var(--azul2) 55%,var(--azul3) 100%);color:var(--marmore);overflow:hidden}
+header::after{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 80% 0%,rgba(232,207,138,.18),transparent 70%);pointer-events:none}
+.hero{max-width:1080px;margin:0 auto;padding:42px 24px 34px;display:flex;gap:28px;align-items:center;position:relative;z-index:1}
+.hero svg{flex:0 0 auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.hero h1{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.08em;margin:0;font-size:clamp(28px,4vw,44px);color:var(--ouro2)}
+.hero p{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(18px,2.2vw,22px);margin:8px 0 0;color:#dfe3ef;font-style:italic}
+.hero .selo{display:inline-block;margin-top:14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro2);border:1px solid rgba(232,207,138,.5);padding:5px 10px;border-radius:999px}
+main{max-width:1080px;margin:0 auto;padding:30px 20px 60px;position:relative}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:860px){.grade{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}}
+.card{position:relative;background:linear-gradient(180deg,#fffdf8,#fbf8f0);border:1px solid #e6dcc3;border-radius:14px;padding:24px 24px 22px;
+  box-shadow:0 1px 0 #fff inset,0 12px 30px -18px rgba(13,27,58,.35)}
+.card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,transparent,var(--ouro),transparent)}
+.card.larga{grid-column:1/-1}
+.passo{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.num{font-family:Cinzel,Georgia,serif;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--azul);font-weight:700;
+  background:radial-gradient(circle at 35% 30%,#f7e7b6,var(--ouro) 60%,var(--ouro3));box-shadow:0 2px 6px rgba(143,111,37,.45)}
+h2{font-family:Cinzel,Georgia,serif;font-size:20px;letter-spacing:.05em;margin:0;color:var(--azul)}
+.sub{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;color:var(--cinza);font-size:17px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:13px;letter-spacing:.03em;color:#3a3f52;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1px solid #d8cdb2;border-radius:9px;background:#fffefb;color:var(--tinta);transition:border .15s, box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ouro);box-shadow:0 0 0 3px rgba(201,162,74,.22)}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:13px;resize:vertical}
+.linha{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.linha3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+@media (max-width:560px){.linha,.linha3{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:11px 18px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;
+  color:var(--azul);background:linear-gradient(180deg,#f1dc9d,var(--ouro));box-shadow:0 2px 0 var(--ouro3),0 8px 18px -10px rgba(143,111,37,.8);transition:transform .08s, filter .15s}
+.btn:hover{filter:brightness(1.05)} .btn:active{transform:translateY(1px)}
+.btn.azul{color:var(--marmore);background:linear-gradient(180deg,var(--azul3),var(--azul2));box-shadow:0 2px 0 #0a1530,0 8px 18px -10px rgba(13,27,58,.8)}
+.btn.leve{background:transparent;color:var(--azul);box-shadow:none;border:1px solid #d8cdb2}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.aviso{font-size:13.5px;line-height:1.5;padding:11px 13px;border-radius:9px;background:#fbf3dc;border:1px solid #ecd9a0;color:#5b4714;margin-top:14px}
+.msg{font-size:14px;margin-top:12px;padding:10px 12px;border-radius:9px;display:none}
+.msg.ok{display:block;background:#e7f2ea;color:var(--ok);border:1px solid #c5e0cc}
+.msg.erro{display:block;background:#f8e6e6;color:var(--erro);border:1px solid #ebc7c7}
+.estado{display:flex;align-items:center;gap:10px;font-size:14px;padding:10px 12px;border-radius:9px;background:#f1ede2;margin-top:6px}
+.estado .ponto{width:10px;height:10px;border-radius:50%;background:#b9b3a3;box-shadow:0 0 0 3px rgba(185,179,163,.25)}
+.estado.on .ponto{background:#3c9a5a;box-shadow:0 0 0 3px rgba(60,154,90,.2)}
+code.chave{display:block;word-break:break-all;font-size:13px;background:var(--azul);color:var(--ouro2);padding:10px 12px;border-radius:8px;margin-top:8px}
+.token{min-height:110px;background:linear-gradient(180deg,#0f1f44,#13285a);color:#f3e6bf;border-color:#2a3f78}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:Cinzel,Georgia,serif;font-weight:500;letter-spacing:.04em;text-align:left;color:var(--azul);border-bottom:2px solid var(--ouro);padding:8px}
+td{padding:9px 8px;border-bottom:1px solid #ece4d0;vertical-align:middle}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#eef1f8;color:var(--azul3);white-space:nowrap}
+.pill.v{background:#fbf0cf;color:#7a5a12}
+footer{text-align:center;color:var(--cinza);font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:17px;padding:10px 20px 40px}
+footer svg{opacity:.7}
+.oculto{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="hero">
+    <!-- Caduceu de Hermes -->
+    <svg width="118" height="150" viewBox="0 0 118 150" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f7e7b6"/><stop offset=".55" stop-color="#c9a24a"/><stop offset="1" stop-color="#8f6f25"/></linearGradient>
+      </defs>
+      <!-- asas -->
+      <path d="M57 30 C40 14 20 12 4 18 C18 22 26 26 30 30 C18 30 10 34 4 40 C20 38 34 38 46 40 C38 42 32 46 28 50 C40 48 50 44 57 38 Z" fill="url(#g)"/>
+      <path d="M61 30 C78 14 98 12 114 18 C100 22 92 26 88 30 C100 30 108 34 114 40 C98 38 84 38 72 40 C80 42 86 46 90 50 C78 48 68 44 61 38 Z" fill="url(#g)"/>
+      <!-- bastão -->
+      <rect x="56" y="22" width="6" height="122" rx="3" fill="url(#g)"/>
+      <circle cx="59" cy="18" r="8" fill="url(#g)"/>
+      <!-- serpentes -->
+      <path d="M59 46 C80 52 80 66 59 72 C38 78 38 92 59 98 C80 104 80 118 59 124 C48 127 46 134 52 138" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M59 46 C38 52 38 66 59 72 C80 78 80 92 59 98 C38 104 38 118 59 124 C70 127 72 134 66 138" fill="none" stroke="#e8cf8a" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+      <circle cx="66" cy="45" r="4.5" fill="#e8cf8a"/><circle cx="52" cy="45" r="4.5" fill="url(#g)"/>
+    </svg>
+    <div>
+      <h1>HERMES</h1>
+      <p>Oráculo de tokens: o mensageiro dos deuses entrega a licença certa ao site certo.</p>
+      <span class="selo">Assinatura Ed25519 · tudo acontece no seu navegador</span>
+    </div>
+  </div>
+  <div class="meandro"></div>
+</header>
+
+<main>
+  <div class="grade">
+
+    <section class="card">
+      <div class="passo"><span class="num">I</span><h2>Forjar as chaves</h2></div>
+      <p class="sub">Feito uma única vez, como as sandálias aladas que Hefesto forjou.</p>
+      <p style="font-size:14.5px;line-height:1.55;margin:0">Cria o par de chaves do seu Hermes. A <strong>chave privada</strong> é baixada como arquivo e fica só com você; a <strong>chave pública</strong> vai dentro do plugin.</p>
+      <div class="acoes"><button class="btn" id="btnForjar">Forjar par de chaves</button></div>
+      <div id="forjada" class="oculto">
+        <label>Chave pública (vai no plugin)</label>
+        <code class="chave" id="pubForjada"></code>
+      </div>
+      <div class="aviso">Guarde o arquivo <strong>hermes-chave-privada.json</strong> em lugar seguro e faça backup. Nunca envie esse arquivo para o GitHub. Sem ele, não dá para emitir tokens para os plugins já entregues.</div>
+      <div class="msg" id="msgForjar"></div>
+    </section>
+
+    <section class="card">
+      <div class="passo"><span class="num">II</span><h2>Empunhar o caduceu</h2></div>
+      <p class="sub">Carregue sua chave privada para assinar tokens.</p>
+      <label for="arqChave">Arquivo da chave privada</label>
+      <input type="file" id="arqChave" accept=".json,application/json">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="lembrar" style="width:auto"> Lembrar só enquanto esta aba estiver aberta</label>
+      <div class="estado" id="estado"><span class="ponto"></span><span id="estadoTxt">Nenhuma chave carregada.</span></div>
+      <div class="acoes"><button class="btn leve" id="btnEsquecer">Esquecer chave</button></div>
+      <div class="msg" id="msgChave"></div>
+    </section>
+
+    <section class="card larga">
+      <div class="passo"><span class="num">III</span><h2>Emitir o token</h2></div>
+      <p class="sub">Cada token é selado para um único domínio: não serve em outro site.</p>
+      <div class="linha3">
+        <div><label for="dominio">Domínio do site do cliente</label><input id="dominio" placeholder="portaldocliente.com.br" autocomplete="off"></div>
+        <div><label for="tipo">Tipo</label><select id="tipo"><option value="mensal">Mensal</option><option value="vitalicio">Vitalício</option></select></div>
+        <div><label for="meses">Meses</label><input id="meses" type="number" min="1" max="24" value="1"></div>
+      </div>
+      <label for="cliente">Cliente (opcional)</label>
+      <input id="cliente" placeholder="Nome do cliente" autocomplete="off">
+      <div class="acoes"><button class="btn azul" id="btnEmitir">Emitir token</button></div>
+      <div id="saida" class="oculto">
+        <label>Token do cliente</label>
+        <textarea id="token" class="token" readonly></textarea>
+        <div class="acoes"><button class="btn" id="btnCopiar">Copiar token</button><span id="resumo" style="font-size:14px;color:var(--cinza)"></span></div>
+      </div>
+      <div class="msg" id="msgToken"></div>
+    </section>
+
+    <section class="card larga">
+      <div class="passo"><span class="num">IV</span><h2>Selar o plugin</h2></div>
+      <p class="sub">Grava a sua chave pública dentro do hermes.zip que você entrega aos clientes.</p>
+      <div class="linha">
+        <div><label for="arqZip">hermes.zip original (versão 1.7 ou mais nova)</label><input type="file" id="arqZip" accept=".zip,application/zip"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn" id="btnSelar">Baixar hermes.zip selado</button></div>
+      </div>
+      <div class="aviso">Use a chave carregada no passo II. O plugin selado aceita qualquer token emitido por ela e libera o site na hora, sem aprovação manual.</div>
+      <div class="msg" id="msgZip"></div>
+    </section>
+
+    <section class="card larga">
+      <div class="passo"><span class="num">V</span><h2>Registros do mensageiro</h2></div>
+      <p class="sub">Histórico salvo apenas neste navegador.</p>
+      <div id="hist"></div>
+      <div class="acoes"><button class="btn leve" id="btnExportar">Exportar CSV</button><button class="btn leve" id="btnLimpar">Limpar histórico</button></div>
+    </section>
+
+  </div>
+</main>
+
+<div class="meandro" style="opacity:.6"></div>
+<footer>
+  <svg width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><path d="M20 12 C12 4 5 3 0 5 C6 7 9 9 11 12 C6 12 3 14 0 17 C8 16 14 16 20 17 Z M20 12 C28 4 35 3 40 5 C34 7 31 9 29 12 C34 12 37 14 40 17 C32 16 26 16 20 17 Z" fill="#c9a24a"/></svg>
+  <div>“Ἑρμῆς, mensageiro veloz, guia dos viajantes e protetor do comércio.”</div>
+</footer>
+
+<script src="hermes-tokens.js"></script>
+<script>
+(function () {
+  const H = window.HermesTokens;
+  const $ = (id) => document.getElementById(id);
+  let chave = null;
+
+  function msg(el, texto, ok) { const m = $(el); m.textContent = texto; m.className = 'msg ' + (ok ? 'ok' : 'erro'); }
+  function limpar(el) { $(el).className = 'msg'; }
+  function estado() {
+    const on = !!chave;
+    $('estado').classList.toggle('on', on);
+    $('estadoTxt').textContent = on ? 'Chave carregada. Pública: ' + chave.publicKey.slice(0, 18) + '…' : 'Nenhuma chave carregada.';
+  }
+  function baixar(nome, dados, tipo) {
+    const url = URL.createObjectURL(new Blob([dados], { type: tipo }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: nome });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  async function suporte() {
+    try { await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign']); return true; } catch (e) { return false; }
+  }
+
+  suporte().then((ok) => {
+    if (!ok) msg('msgForjar', 'Este navegador não suporta assinaturas Ed25519. Use a versão mais recente do Chrome, Edge, Firefox ou Safari.', false);
+  });
+
+  // Restaura a chave da aba, se o usuário pediu.
+  const salva = sessionStorage.getItem('hermes_chave');
+  if (salva) { H.loadPrivateKey(salva).then((k) => { chave = k; $('lembrar').checked = true; estado(); }).catch(() => sessionStorage.removeItem('hermes_chave')); }
+
+  $('btnForjar').onclick = async () => {
+    limpar('msgForjar');
+    if (chave && !confirm('Já existe uma chave carregada. Forjar outra cria uma chave NOVA, e os plugins selados com a anterior não aceitarão tokens dela. Continuar?')) return;
+    try {
+      const kp = await H.generateKeyPair();
+      baixar('hermes-chave-privada.json', JSON.stringify(kp.file, null, 2), 'application/json');
+      $('pubForjada').textContent = kp.publicKey; $('forjada').classList.remove('oculto');
+      chave = await H.loadPrivateKey(kp.file); estado();
+      if ($('lembrar').checked) sessionStorage.setItem('hermes_chave', JSON.stringify(kp.file));
+      msg('msgForjar', 'Par de chaves criado. O arquivo da chave privada foi baixado e a chave já está carregada no passo II.', true);
+    } catch (e) { msg('msgForjar', 'Não foi possível criar as chaves: ' + e.message, false); }
+  };
+
+  $('arqChave').onchange = async (ev) => {
+    limpar('msgChave');
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const txt = await f.text();
+      chave = await H.loadPrivateKey(txt); estado();
+      if ($('lembrar').checked) sessionStorage.setItem('hermes_chave', txt);
+      msg('msgChave', 'Chave carregada. Ela fica só na memória deste navegador.', true);
+    } catch (e) { chave = null; estado(); msg('msgChave', e.message, false); }
+    ev.target.value = '';
+  };
+  $('lembrar').onchange = () => {
+    if (!$('lembrar').checked) sessionStorage.removeItem('hermes_chave');
+    else if (chave) sessionStorage.setItem('hermes_chave', JSON.stringify(chave.raw));
+  };
+  $('btnEsquecer').onclick = () => { chave = null; sessionStorage.removeItem('hermes_chave'); estado(); msg('msgChave', 'Chave removida deste navegador.', true); };
+  $('tipo').onchange = () => { $('meses').disabled = $('tipo').value === 'vitalicio'; };
+
+  $('btnEmitir').onclick = async () => {
+    limpar('msgToken');
+    if (!chave) return msg('msgToken', 'Carregue a chave privada no passo II.', false);
+    try {
+      const r = await H.makeToken(chave.key, { domain: $('dominio').value, type: $('tipo').value, months: $('meses').value, client: $('cliente').value });
+      $('token').value = r.token; $('saida').classList.remove('oculto');
+      const vence = r.payload.t === 'v' ? 'vitalício' : 'vence em ' + new Date(r.payload.e * 1000).toLocaleString('pt-BR');
+      $('resumo').textContent = r.payload.d + ' · ' + vence;
+      const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
+      h.unshift({ cliente: r.payload.c, dominio: r.payload.d, tipo: r.payload.t, emitido: r.payload.i, vence: r.payload.e, token: r.token });
+      localStorage.setItem('hermes_hist', JSON.stringify(h.slice(0, 500)));
+      hist();
+    } catch (e) { msg('msgToken', e.message, false); }
+  };
+  $('btnCopiar').onclick = async () => { await navigator.clipboard.writeText($('token').value); $('btnCopiar').textContent = 'Copiado!'; setTimeout(() => ($('btnCopiar').textContent = 'Copiar token'), 1500); };
+
+  $('btnSelar').onclick = async () => {
+    limpar('msgZip');
+    if (!chave) return msg('msgZip', 'Carregue a chave privada no passo II.', false);
+    const f = $('arqZip').files[0]; if (!f) return msg('msgZip', 'Escolha o hermes.zip original.', false);
+    try {
+      const out = await H.injectPublicKey(new Uint8Array(await f.arrayBuffer()), chave.publicKey);
+      baixar('hermes.zip', out, 'application/zip');
+      msg('msgZip', 'Pronto: hermes.zip selado com a sua chave pública. É esse arquivo que você entrega aos clientes.', true);
+    } catch (e) { msg('msgZip', e.message, false); }
+  };
+
+  function fmt(ts) { return ts ? new Date(ts * 1000).toLocaleDateString('pt-BR') : '—'; }
+  function hist() {
+    const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
+    if (!h.length) { $('hist').innerHTML = '<p style="color:var(--cinza);margin:0">Nenhum token emitido neste navegador.</p>'; return; }
+    const t = document.createElement('table');
+    t.innerHTML = '<tr><th>Cliente</th><th>Domínio</th><th>Tipo</th><th>Emitido</th><th>Vence</th><th></th></tr>';
+    h.forEach((r) => {
+      const tr = document.createElement('tr');
+      [r.cliente || '—', r.dominio].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      const tp = document.createElement('td'); tp.innerHTML = r.tipo === 'v' ? '<span class="pill v">Vitalício</span>' : '<span class="pill">Mensal</span>'; tr.appendChild(tp);
+      [fmt(r.emitido), r.tipo === 'v' ? '—' : fmt(r.vence)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      const td = document.createElement('td'); const b = document.createElement('button'); b.className = 'btn leve'; b.style.padding = '6px 12px'; b.textContent = 'Copiar';
+      b.onclick = async () => { await navigator.clipboard.writeText(r.token); b.textContent = 'Copiado!'; };
+      td.appendChild(b); tr.appendChild(td); t.appendChild(tr);
+    });
+    $('hist').innerHTML = ''; $('hist').appendChild(t);
+  }
+  $('btnExportar').onclick = () => {
+    const h = JSON.parse(localStorage.getItem('hermes_hist') || '[]');
+    const csv = ['cliente;dominio;tipo;emitido;vence;token'].concat(h.map((r) => [r.cliente, r.dominio, r.tipo === 'v' ? 'vitalicio' : 'mensal', fmt(r.emitido), r.tipo === 'v' ? '' : fmt(r.vence), r.token].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'))).join('\n');
+    baixar('hermes-tokens.csv', '﻿' + csv, 'text/csv');
+  };
+  $('btnLimpar').onclick = () => { if (confirm('Apagar o histórico deste navegador?')) { localStorage.removeItem('hermes_hist'); hist(); } };
+  hist(); estado();
+})();
+</script>
+</body>
+</html>
