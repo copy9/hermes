@@ -44,6 +44,30 @@
     return { token: 'HERMES-' + b64u(bytes) + '.' + b64u(sig), payload };
   }
 
+  /* ---------- Rede Hermes: matéria assinada (os sites só publicam o que tem esta assinatura) ---------- */
+  async function signArticle(privateKey, a) {
+    const html = /<(p|h[1-6]|ul|ol|div|blockquote)[\s>]/i.test(a.texto)
+      ? a.texto
+      : a.texto.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+          .map((p) => '<p>' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</p>').join('\n');
+    const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const payload = {
+      k: 'rede', id, criada: Math.floor(Date.now() / 1000),
+      titulo: String(a.titulo).trim(), html, resumo: String(a.resumo || '').trim(),
+      tags: (a.tags || []).filter(Boolean), categoria: String(a.categoria || '').trim(),
+      imagem: String(a.imagem || '').trim(), credito: String(a.credito || '').trim(),
+      alvos: a.alvos === '*' ? '*' : a.alvos.map(normalizeDomain),
+    };
+    const bytes = enc.encode(JSON.stringify(payload));
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, bytes));
+    return { id, p: b64u(bytes), s: b64u(sig), payload };
+  }
+
+  async function signAdmin(privateKey, acao, ts) {
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, enc.encode(acao + ':' + ts)));
+    return b64u(sig);
+  }
+
   /* ---------- ZIP: lê o hermes.zip, troca a chave pública e devolve um zip novo ---------- */
   const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -121,5 +145,5 @@
     return writeZip(files);
   }
 
-  root.HermesTokens = { normalizeDomain, generateKeyPair, loadPrivateKey, makeToken, injectPublicKey, readZip };
+  root.HermesTokens = { normalizeDomain, generateKeyPair, loadPrivateKey, makeToken, signArticle, signAdmin, injectPublicKey, readZip };
 })(typeof window !== 'undefined' ? window : globalThis);
